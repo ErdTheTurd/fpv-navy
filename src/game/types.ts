@@ -1,5 +1,3 @@
-import type { Group } from 'three';
-
 export interface ShipState {
   x: number;
   z: number;
@@ -23,14 +21,6 @@ export interface Shell {
   owner: 'player' | 'enemy';
   alive: boolean;
   fuse: number;
-}
-
-export interface EnemyShip {
-  id: number;
-  state: ShipState;
-  aiCooldown: number;
-  fireCooldown: number;
-  group: Group;
 }
 
 export const PLAYER_MAX_HP = 100;

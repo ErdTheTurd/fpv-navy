@@ -53,11 +53,10 @@ await page.waitForFunction(() => {
 });
 await page.waitForTimeout(500);
 
-for (let i = 0; i < 3; i++) {
-  await page.keyboard.press('Space');
-  await page.waitForTimeout(700);
-}
-await page.waitForTimeout(1200);
+await page.keyboard.press('Space');
+await page.waitForTimeout(400);
+await page.keyboard.press('Space');
+await page.waitForTimeout(900);
 await page.screenshot({ path: path.join(outDir, '03-battle-in-game.png') });
 
 await browser.close();

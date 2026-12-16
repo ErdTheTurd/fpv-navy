@@ -1,7 +1,8 @@
-/** Imperfect hand-drawn stroke helpers for canvas illustration. */
+/** Imperfect hand-drawn stroke helpers. */
 
 export function wobble(amount: number, seed: number): number {
-  return (Math.sin(seed * 12.9898) * 43758.5453) % 1 * amount * 2 - amount;
+  const n = Math.sin(seed * 12.9898) * 43758.5453;
+  return (n - Math.floor(n)) * amount * 2 - amount;
 }
 
 export function handLine(
@@ -10,8 +11,8 @@ export function handLine(
   y0: number,
   x1: number,
   y1: number,
-  wobblePx = 1.2,
-  segments = 8,
+  wobblePx = 1.4,
+  segments = 10,
 ): void {
   ctx.beginPath();
   ctx.moveTo(x0, y0);
@@ -40,21 +41,59 @@ export function handQuadratic(
   ctx.stroke();
 }
 
-export function paperTexture(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+export function fillWobblyEllipse(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  wob = 1.2,
+): void {
+  ctx.beginPath();
+  const steps = 28;
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
+    const rrx = rx + wobble(wob, cx + i * 3);
+    const rry = ry + wobble(wob, cy + i * 5);
+    const x = cx + Math.cos(a) * rrx;
+    const y = cy + Math.sin(a) * rry;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+}
+
+export function paperTexture(ctx: CanvasRenderingContext2D, w: number, h: number, alpha = 28): void {
   const img = ctx.createImageData(w, h);
   for (let i = 0; i < img.data.length; i += 4) {
-    const n = (Math.random() - 0.5) * 18;
-    img.data[i] = 232 + n;
-    img.data[i + 1] = 220 + n;
-    img.data[i + 2] = 200 + n;
-    img.data[i + 3] = 12 + Math.random() * 20;
+    const n = (Math.random() - 0.5) * 22;
+    img.data[i] = 230 + n;
+    img.data[i + 1] = 215 + n;
+    img.data[i + 2] = 184 + n;
+    img.data[i + 3] = Math.random() * alpha;
   }
   ctx.putImageData(img, 0, 0);
 }
 
-export function hairColor(c: number): string {
-  const hues = ['#2a2018', '#4a3828', '#6b4e32', '#8b6914', '#c4a574'];
-  const i = Math.floor(c * (hues.length - 1));
-  const f = c * (hues.length - 1) - i;
-  return hues[Math.min(i + (f > 0.5 ? 1 : 0), hues.length - 1)];
+export function inkWash(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  alpha = 0.12,
+): void {
+  ctx.fillStyle = `rgba(28,36,48,${alpha})`;
+  for (let i = 0; i < 6; i++) {
+    ctx.fillRect(
+      x + wobble(3, i),
+      y + i * (h / 6) + wobble(2, i + 9),
+      w + wobble(4, i + 2),
+      h / 5,
+    );
+  }
 }
+
+export { hairHex as hairColor } from '../palette';

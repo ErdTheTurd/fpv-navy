@@ -6,16 +6,15 @@ let sharedSilhouette: THREE.CanvasTexture | null = null;
 export function getEnemySilhouetteTexture(): THREE.CanvasTexture {
   if (!sharedSilhouette) {
     const c = document.createElement('canvas');
-    c.width = 320;
-    c.height = 160;
-    drawEnemyShipSilhouette(c.getContext('2d')!, 320, 160);
+    c.width = 384;
+    c.height = 192;
+    drawEnemyShipSilhouette(c.getContext('2d')!, 384, 192);
     sharedSilhouette = new THREE.CanvasTexture(c);
     sharedSilhouette.colorSpace = THREE.SRGBColorSpace;
   }
   return sharedSilhouette;
 }
 
-/** Illustrated enemy — billboard silhouette, not grey boxes. */
 export function createEnemyShipVisual(): THREE.Group {
   const g = new THREE.Group();
   const mat = new THREE.SpriteMaterial({
@@ -24,8 +23,8 @@ export function createEnemyShipVisual(): THREE.Group {
     depthTest: true,
   });
   const sprite = new THREE.Sprite(mat);
-  sprite.center.set(0.5, 0.35);
-  sprite.scale.set(36, 18, 1);
+  sprite.center.set(0.5, 0.28);
+  sprite.scale.set(48, 24, 1);
   sprite.name = 'silhouette';
   g.add(sprite);
   return g;

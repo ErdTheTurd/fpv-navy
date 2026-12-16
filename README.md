@@ -1,53 +1,42 @@
 # FPV Navy
 
-Original first-person naval warfare browser game. Commission a hand-illustrated captain, then fight from the bridge: sail, look, and fire a deck gun against enemy squadrons in short waves.
+Original first-person naval warfare browser game. Commission a captain in the cabin logbook, then fight from the bridge: sail, look, and fire a deck gun against enemy squadrons.
 
 ## Quick start
 
 ```bash
 npm install
-npm run dev      # development server
-npm run build    # static output in dist/
-npm run preview  # serve dist/ locally
+npm run dev
+npm run build
+npm run preview
 ```
 
-Open the dev or preview URL in a **desktop browser**. Flow: character creator → battle (click to pointer-lock) → win/lose → restart.
+Open in a desktop browser. Flow: character creator, battle (click for pointer lock), win or lose, restart.
 
-### GitHub Pages (later)
-
-The project uses Vite with `base: './'` so `dist/` can be deployed as a static site (e.g. GitHub Pages `gh-pages` branch or Actions artifact). **Pages is not enabled in this repo by default.**
+GitHub Pages is not enabled here. The Vite build uses `base: './'` so `dist/` can be published later as a static site.
 
 ## Controls
 
 | Input | Action |
 |--------|--------|
-| **W / S** | Ahead / astern throttle |
-| **A / D** | Port / starboard rudder |
-| **Mouse** | Look around (pointer lock) |
-| **LMB** or **Space** | Fire deck gun |
-| **Esc** | Release pointer lock |
-| Sensitivity slider | Adjust look speed (top-right in battle) |
+| W / S | Throttle |
+| A / D | Rudder |
+| Mouse | Look (pointer lock, RedHot-style sensitivity) |
+| LMB or Space | Fire deck gun |
+| Esc | Release pointer lock |
 
-On-screen hints appear during battle.
+## Art and type
 
-## Art & typography
+- **Look:** Hand-painted 2D / illustrated bridge view. Flat fills from a five-color sea-and-steel palette, paper texture, wobbly ink, painted ships and deck props.
+- **Palette:** [`docs/PALETTE.md`](docs/PALETTE.md) (`ink`, `steel`, `sea`, `paper`, `rust`).
+- **Font:** [Cinzel](https://fonts.google.com/specimen/Cinzel) (SIL OFL), bundled in `public/fonts/` with `Cinzel-OFL.txt`.
 
-- **Look:** Hand-painted 2D sensibility — layered canvas portraits, limited palette, painterly post-process on the 3D seascape (quantized colors, grain, edge wash).
-- **Palette:** Documented in [`docs/PALETTE.md`](docs/PALETTE.md) (`ink`, `deep-sea`, `sea-mist`, `foam`, `sky-dawn`, etc.).
-- **Fonts:** [Cinzel](https://fonts.google.com/specimen/Cinzel) (display titles) and [EB Garamond](https://fonts.google.com/specimen/EB+Garamond) (body/UI) — bundled under `public/fonts/` with `Cinzel-OFL.txt` and `OFL.txt`.
+Character parts are procedural canvas strokes. No stock assets.
 
-Character parts (face, hair, uniform, insignia) are **procedural vector strokes** with deliberate wobble and paper texture — not stock assets or AI imagery.
+## Feel
 
-## Tech
-
-- TypeScript + Vite (static bundle)
-- Three.js for ocean, ships, first-person bridge; custom GLSL painterly pass
-- Canvas 2D character illustrator
+WebAudio gun, splash, hit, and wave ambience. Recoil, muzzle flash, screen shake, smoke and splash particles.
 
 ## Screenshots
 
-See [`docs/screenshots/`](docs/screenshots/).
-
-## License
-
-Game code: project default. Font: OFL — see `public/fonts/OFL.txt`.
+See [`docs/screenshots/`](docs/screenshots/). Regenerate with `npm run screenshots`.

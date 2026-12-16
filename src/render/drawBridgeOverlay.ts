@@ -1,86 +1,184 @@
-import * as THREE from 'three';
 import type { CharacterConfig } from '../character/types';
-import { drawCharacter } from '../character/CharacterDrawer';
-import { hex, uniformHex } from '../palette';
-import { handLine, handQuadratic, paperTexture } from '../character/drawHand';
+import { hex, skinHex, uniformHex } from '../palette';
+import { handLine, handQuadratic, inkWash, wobble } from '../character/drawHand';
 
-/** Lower-deck illustrated overlay (transparent above deck line). */
+/** Illustrated bridge/deck overlay. Keeps the open sea visible. */
 export function drawBridgeOverlay(
   ctx: CanvasRenderingContext2D,
   w: number,
   h: number,
   cfg: CharacterConfig,
+  opts: { recoil?: number; muzzle?: number } = {},
 ): void {
   ctx.clearRect(0, 0, w, h);
+  const deckTop = h * 0.58;
+  const recoil = opts.recoil ?? 0;
 
-  const deckTop = h * 0.46;
-  const wood = ctx.createLinearGradient(0, deckTop, 0, h);
-  wood.addColorStop(0, '#6b5340');
-  wood.addColorStop(0.35, hex('rope'));
-  wood.addColorStop(1, '#3d3024');
-  ctx.fillStyle = wood;
-  ctx.fillRect(0, deckTop, w, h - deckTop);
-  paperTexture(ctx, w, Math.floor(h - deckTop));
-
-  ctx.strokeStyle = 'rgba(26,35,50,0.35)';
-  ctx.lineWidth = 2;
-  for (let i = 0; i < 9; i++) {
-    const y = deckTop + 14 + i * ((h - deckTop) / 10);
-    handLine(ctx, 0, y, w, y + (i % 2 ? 1.5 : -1), 0.5);
-  }
-
-  const u = uniformHex(cfg.uniformHue);
-  ctx.fillStyle = u;
-  ctx.strokeStyle = hex('ink');
-  ctx.lineWidth = 2.2;
-  const colW = w * 0.11;
-  ctx.fillRect(w * 0.06, deckTop - 6, colW, h * 0.42);
-  ctx.strokeRect(w * 0.06, deckTop - 6, colW, h * 0.42);
-  ctx.fillRect(w * 0.83, deckTop - 6, colW, h * 0.42);
-  ctx.strokeRect(w * 0.83, deckTop - 6, colW, h * 0.42);
-
-  ctx.fillStyle = 'rgba(160,195,220,0.5)';
-  const winX = w * 0.065;
-  ctx.fillRect(winX, deckTop, colW * 0.88, h * 0.12);
-  ctx.strokeRect(winX, deckTop, colW * 0.88, h * 0.12);
-  handLine(ctx, winX + colW * 0.44, deckTop, winX + colW * 0.44, deckTop + h * 0.12, 0.35);
-  handLine(ctx, winX, deckTop + h * 0.06, winX + colW * 0.88, deckTop + h * 0.06, 0.35);
-
-  ctx.strokeStyle = hex('rope');
-  ctx.lineWidth = 3.5;
-  handQuadratic(ctx, w * 0.18, deckTop + 24, w * 0.5, deckTop - 18, w * 0.82, deckTop + 24, 1);
-  for (let i = 0; i < 7; i++) {
-    const x = w * 0.2 + i * (w * 0.6 / 6);
-    handLine(ctx, x, deckTop + 20, x, deckTop - 4, 0.45);
-  }
-
-  ctx.fillStyle = hex('ink');
-  ctx.save();
-  ctx.translate(w * 0.54, deckTop + h * 0.06);
-  ctx.rotate(-0.04);
-  ctx.fillRect(-6, -5, w * 0.22, 12);
+  // Deck planks (lower third only)
+  ctx.fillStyle = hex('rust');
   ctx.beginPath();
-  ctx.arc(w * 0.22 - 6, 0, 9, 0, Math.PI * 2);
+  ctx.moveTo(0, deckTop + wobble(3, 1));
+  ctx.lineTo(w, deckTop + wobble(3, 2));
+  ctx.lineTo(w, h);
+  ctx.lineTo(0, h);
+  ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = hex('brass');
+  inkWash(ctx, 0, deckTop, w, h - deckTop, 0.18);
+
+  ctx.strokeStyle = hex('ink');
   ctx.lineWidth = 2;
+  for (let i = 0; i < 8; i++) {
+    const y = deckTop + 14 + i * ((h - deckTop) / 9) + wobble(2.5, i);
+    handLine(ctx, 0, y, w, y + wobble(2, i + 4), 0.9);
+  }
+
+  // Uneven rivets
+  ctx.fillStyle = hex('ink');
+  for (let i = 0; i < 14; i++) {
+    const x = 30 + i * (w / 13) + wobble(5, i);
+    ctx.beginPath();
+    ctx.arc(x, deckTop + 8 + wobble(2, i), 2 + (i % 3 === 0 ? 1 : 0), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Thin bridge pillars (do not cover the view)
+  const pillar = (x: number) => {
+    ctx.fillStyle = hex('steel');
+    ctx.strokeStyle = hex('ink');
+    ctx.lineWidth = 2.2;
+    const pw = 18;
+    ctx.fillRect(x, deckTop - 70, pw, 70 + 40);
+    ctx.strokeRect(x, deckTop - 70, pw, 70 + 40);
+    // Small window pane on pillar
+    ctx.fillStyle = 'rgba(230,215,184,0.4)';
+    ctx.fillRect(x + 3, deckTop - 55, 12, 18);
+    ctx.strokeRect(x + 3, deckTop - 55, 12, 18);
+    ctx.strokeStyle = hex('rust');
+    handLine(ctx, x + 4, deckTop - 20, x + 3, deckTop + 30, 0.7);
+  };
+  pillar(w * 0.04);
+  pillar(w * 0.92);
+
+  // Railing
+  ctx.strokeStyle = hex('ink');
+  ctx.lineWidth = 3;
+  handQuadratic(ctx, w * 0.1, deckTop + 10, w * 0.5, deckTop - 22, w * 0.9, deckTop + 14, 1.6);
+  for (let i = 0; i < 9; i++) {
+    const x = w * 0.12 + i * (w * 0.75 / 8) + wobble(5, i);
+    handLine(ctx, x, deckTop + 8, x + wobble(2, i), deckTop - 10, 0.7);
+  }
+
+  // Rope coil on deck
+  ctx.strokeStyle = hex('paper');
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(w * 0.18, h * 0.82, 22, 0, Math.PI * 2);
   ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(w * 0.18, h * 0.82, 14, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Deck gun
+  ctx.save();
+  ctx.translate(w * 0.62, deckTop + 8 + recoil * 18);
+  ctx.rotate(-0.08 - recoil * 0.1);
+  ctx.fillStyle = hex('ink');
+  ctx.fillRect(0, -7, w * 0.2, 14);
+  ctx.strokeStyle = hex('steel');
+  ctx.lineWidth = 2;
+  ctx.strokeRect(0, -7, w * 0.2, 14);
+  ctx.beginPath();
+  ctx.arc(w * 0.2, 0, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = hex('rust');
+  ctx.stroke();
+  ctx.fillStyle = hex('rust');
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.arc(18 + i * 32, 0, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
 
-  const handsH = Math.floor(h * 0.5);
-  const hands = document.createElement('canvas');
-  hands.width = w;
-  hands.height = handsH;
-  drawCharacter(hands.getContext('2d')!, cfg, w, handsH, 'hands');
-  ctx.drawImage(hands, 0, h - handsH, w, handsH);
+  if ((opts.muzzle ?? 0) > 0.05) {
+    const a = opts.muzzle!;
+    ctx.fillStyle = `rgba(230,215,184,${a})`;
+    ctx.beginPath();
+    ctx.arc(w * 0.82, deckTop + 4, 32 * a, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = `rgba(140,74,50,${a * 0.85})`;
+    ctx.beginPath();
+    ctx.arc(w * 0.82, deckTop + 4, 16 * a, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Illustrated sleeves and hands (not blobs)
+  drawBridgeHands(ctx, cfg, w, h, recoil);
 }
 
-export function bridgeOverlayTexture(cfg: CharacterConfig, w = 1024, h = 512): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  drawBridgeOverlay(c.getContext('2d')!, w, h, cfg);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+function drawBridgeHands(
+  ctx: CanvasRenderingContext2D,
+  cfg: CharacterConfig,
+  w: number,
+  h: number,
+  recoil: number,
+): void {
+  const u = uniformHex(cfg.uniformHue);
+  const skin = skinHex(cfg.skinTone);
+  const y0 = h + recoil * 4;
+
+  // Left sleeve (wide, bottom-left corner)
+  ctx.fillStyle = u;
+  ctx.strokeStyle = hex('ink');
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(0, y0);
+  ctx.lineTo(0, y0 - h * 0.22);
+  ctx.quadraticCurveTo(w * 0.12, y0 - h * 0.34, w * 0.28, y0 - h * 0.26);
+  ctx.quadraticCurveTo(w * 0.22, y0 - h * 0.12, w * 0.16, y0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  inkWash(ctx, 4, y0 - h * 0.3, w * 0.2, h * 0.2, 0.12);
+
+  // Left hand
+  ctx.fillStyle = skin;
+  ctx.beginPath();
+  ctx.ellipse(w * 0.26, y0 - h * 0.24, 28, 18, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  handLine(ctx, w * 0.22, y0 - h * 0.26, w * 0.34, y0 - h * 0.3, 0.6);
+  handLine(ctx, w * 0.23, y0 - h * 0.22, w * 0.35, y0 - h * 0.22, 0.6);
+
+  // Right sleeve
+  ctx.fillStyle = u;
+  ctx.beginPath();
+  ctx.moveTo(w, y0);
+  ctx.lineTo(w, y0 - h * 0.22);
+  ctx.quadraticCurveTo(w * 0.88, y0 - h * 0.34, w * 0.7, y0 - h * 0.24);
+  ctx.quadraticCurveTo(w * 0.78, y0 - h * 0.1, w * 0.84, y0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Right hand on gun
+  ctx.fillStyle = skin;
+  ctx.beginPath();
+  ctx.ellipse(w * 0.68, y0 - h * 0.22, 26, 16, 0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  handLine(ctx, w * 0.64, y0 - h * 0.24, w * 0.76, y0 - h * 0.26, 0.6);
+
+  // Gun breech (chunkier)
+  ctx.fillStyle = hex('ink');
+  ctx.fillRect(w * 0.55, y0 - h * 0.28 + recoil * 10, w * 0.22, 18);
+  ctx.strokeStyle = hex('steel');
+  ctx.lineWidth = 2;
+  ctx.strokeRect(w * 0.55, y0 - h * 0.28 + recoil * 10, w * 0.22, 18);
+  ctx.fillStyle = hex('rust');
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.arc(w * 0.58 + i * 28, y0 - h * 0.28 + 9 + recoil * 10, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
