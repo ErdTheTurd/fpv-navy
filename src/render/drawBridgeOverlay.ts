@@ -16,7 +16,7 @@ export function drawBridgeOverlay(
   const deckTop = h * 0.46;
   const wood = ctx.createLinearGradient(0, deckTop, 0, h);
   wood.addColorStop(0, '#6b5340');
-  wood.addColorStop(0.35, hex('rope'));
+  wood.addColorStop(0.35, hex('rust'));
   wood.addColorStop(1, '#3d3024');
   ctx.fillStyle = wood;
   ctx.fillRect(0, deckTop, w, h - deckTop);
@@ -46,7 +46,7 @@ export function drawBridgeOverlay(
   handLine(ctx, winX + colW * 0.44, deckTop, winX + colW * 0.44, deckTop + h * 0.12, 0.35);
   handLine(ctx, winX, deckTop + h * 0.06, winX + colW * 0.88, deckTop + h * 0.06, 0.35);
 
-  ctx.strokeStyle = hex('rope');
+  ctx.strokeStyle = hex('rust');
   ctx.lineWidth = 3.5;
   handQuadratic(ctx, w * 0.18, deckTop + 24, w * 0.5, deckTop - 18, w * 0.82, deckTop + 24, 1);
   for (let i = 0; i < 7; i++) {
@@ -62,7 +62,7 @@ export function drawBridgeOverlay(
   ctx.beginPath();
   ctx.arc(w * 0.22 - 6, 0, 9, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = hex('brass');
+  ctx.strokeStyle = hex('rust');
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.restore();

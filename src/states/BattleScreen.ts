@@ -43,7 +43,7 @@ export class BattleScreen {
     const overlay = this.clickOverlay;
     overlay.style.cssText = `
       position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-      background: ${hex('ink')}66; color: ${hex('foam')}; font-size: 1.4rem;
+      background: ${hex('ink')}66; color: ${hex('paper')}; font-size: 1.4rem;
       cursor: pointer; text-align: center; padding: 20px;
     `;
     overlay.innerHTML = '<p>Click to man the deck<br/><span style="font-size:0.95rem">Pointer lock enables mouse look</span></p>';
@@ -55,7 +55,7 @@ export class BattleScreen {
     this.root.appendChild(overlay);
 
     const sensWrap = document.createElement('label');
-    sensWrap.style.cssText = `position:absolute;top:72px;right:12px;background:${hex('canvas')}ee;padding:8px;border:2px solid ${hex('ink')};font-size:13px;z-index:2;`;
+    sensWrap.style.cssText = `position:absolute;top:72px;right:12px;background:${hex('paper')}ee;padding:8px;border:2px solid ${hex('ink')};font-size:13px;z-index:2;`;
     sensWrap.innerHTML = 'Look sensitivity ';
     const sens = document.createElement('input');
     sens.type = 'range';
@@ -79,16 +79,16 @@ export class BattleScreen {
   ): void {
     const pct = Math.max(0, (h.playerHp / PLAYER_MAX_HP) * 100);
     this.hud.innerHTML = `
-      <div style="display:flex;gap:12px;align-items:center;background:${hex('canvas')}ee;padding:10px;border:2px solid ${hex('ink')};">
+      <div style="display:flex;gap:12px;align-items:center;background:${hex('paper')}ee;padding:10px;border:2px solid ${hex('ink')};">
         <img src="${h.portraitUrl}" width="56" height="56" alt="" style="border:2px solid ${hex('ink')};image-rendering:auto;" />
         <div>
           <div style="font-weight:700;font-size:1.1rem;">${escapeHtml(name)}</div>
-          <div style="width:160px;height:10px;border:1px solid ${hex('ink')};background:${hex('foam')};margin-top:4px;">
-            <div style="width:${pct}%;height:100%;background:${pct < 30 ? hex('bloodRust') : hex('deepSea')};"></div>
+          <div style="width:160px;height:10px;border:1px solid ${hex('ink')};background:${hex('paper')};margin-top:4px;">
+            <div style="width:${pct}%;height:100%;background:${pct < 30 ? hex('rust') : hex('sea')};"></div>
           </div>
         </div>
       </div>
-      <div style="background:${hex('canvas')}ee;padding:10px 14px;border:2px solid ${hex('ink')};text-align:right;">
+      <div style="background:${hex('paper')}ee;padding:10px 14px;border:2px solid ${hex('ink')};text-align:right;">
         <div style="font-weight:700;">Wave ${h.wave} / 3</div>
         <div>Contacts: ${h.enemiesLeft}</div>
       </div>

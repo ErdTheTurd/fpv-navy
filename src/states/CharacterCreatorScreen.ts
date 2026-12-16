@@ -52,7 +52,7 @@ export class CharacterCreatorScreen {
     this.root.style.cssText = `
       width: 100%; height: 100%; display: flex; flex-direction: column;
       align-items: center; justify-content: center;
-      background: linear-gradient(180deg, ${hex('skyHaze')} 0%, ${hex('canvas')} 50%, ${hex('seaMist')} 100%);
+      background: linear-gradient(180deg, ${hex('steel')} 0%, ${hex('paper')} 50%, ${hex('sea')} 100%);
       padding: 24px; overflow: auto;
     `;
 
@@ -62,7 +62,7 @@ export class CharacterCreatorScreen {
 
     const subtitle = document.createElement('p');
     subtitle.className = 'creator-sub';
-    subtitle.textContent = 'Ship & Sailor — commission your captain before weighing anchor.';
+    subtitle.textContent = 'Ship & Sailor. Commission your captain before weighing anchor.';
 
     const card = document.createElement('div');
     card.className = 'creator-card';
@@ -141,7 +141,7 @@ export class CharacterCreatorScreen {
     const startBtn = document.createElement('button');
     startBtn.type = 'button';
     startBtn.className = 'fpv-start-btn';
-    startBtn.textContent = 'Weigh anchor — enter battle';
+    startBtn.textContent = 'Weigh anchor. Enter battle';
     startBtn.addEventListener('click', () => {
       saveCharacter(this.cfg);
       const c = document.createElement('canvas');
