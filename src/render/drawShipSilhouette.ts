@@ -6,7 +6,7 @@ export function drawEnemyShipSilhouette(ctx: CanvasRenderingContext2D, w: number
   ctx.clearRect(0, 0, w, h);
   const bg = ctx.createLinearGradient(0, 0, 0, h);
   bg.addColorStop(0, 'rgba(232,220,200,0)');
-  bg.addColorStop(1, hex('canvas'));
+  bg.addColorStop(1, hex('paper'));
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
   paperTexture(ctx, w, h);
@@ -16,7 +16,7 @@ export function drawEnemyShipSilhouette(ctx: CanvasRenderingContext2D, w: number
   ctx.scale(w / 200, h / 110);
 
   const hullGrad = ctx.createLinearGradient(0, -6, 0, 20);
-  hullGrad.addColorStop(0, hex('bloodRust'));
+  hullGrad.addColorStop(0, hex('rust'));
   hullGrad.addColorStop(1, '#2a1212');
   ctx.fillStyle = hullGrad;
   ctx.strokeStyle = hex('ink');
@@ -44,7 +44,7 @@ export function drawEnemyShipSilhouette(ctx: CanvasRenderingContext2D, w: number
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = hex('smoke');
+  ctx.fillStyle = hex('steel');
   ctx.fillRect(18, -38, 9, 28);
   ctx.strokeRect(18, -38, 9, 28);
   ctx.fillStyle = 'rgba(210,210,220,0.4)';

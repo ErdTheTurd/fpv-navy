@@ -27,7 +27,7 @@ function shadeSkin(ctx: CanvasRenderingContext2D, cx: number, cy: number, rx: nu
 }
 
 function drawPortrait(ctx: CanvasRenderingContext2D, cfg: CharacterConfig, w: number, h: number): void {
-  ctx.fillStyle = hex('canvas');
+  ctx.fillStyle = hex('paper');
   ctx.fillRect(0, 0, w, h);
   paperTexture(ctx, w, h);
 
@@ -121,7 +121,7 @@ function drawHead(ctx: CanvasRenderingContext2D, cfg: CharacterConfig): void {
   ctx.lineWidth = 1.5;
   handQuadratic(ctx, -3, -10, 0, -8, 3, -10, 0.5);
 
-  ctx.strokeStyle = hex('bloodRust');
+  ctx.strokeStyle = hex('rust');
   ctx.lineWidth = 1.3;
   handQuadratic(ctx, -7, 10, 0, 14, 7, 10, 0.5);
 }
@@ -150,7 +150,7 @@ function drawEye(ctx: CanvasRenderingContext2D, x: number, y: number, shape: num
   ctx.beginPath();
   ctx.ellipse(x, y + 1, 2.5, 3, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = hex('foam');
+  ctx.fillStyle = hex('paper');
   ctx.beginPath();
   ctx.arc(x + 1, y, 0.9, 0, Math.PI * 2);
   ctx.fill();
@@ -238,11 +238,11 @@ function drawHat(ctx: CanvasRenderingContext2D, cfg: CharacterConfig): void {
     ctx.fillRect(-24, -70, 48, 26);
     ctx.strokeRect(-24, -70, 48, 26);
     const band = ctx.createLinearGradient(-24, -58, 24, -58);
-    band.addColorStop(0, hex('brass'));
+    band.addColorStop(0, hex('rust'));
     band.addColorStop(1, '#8a7020');
     ctx.fillStyle = band;
     ctx.fillRect(-24, -58, 48, 6);
-    ctx.fillStyle = hex('brass');
+    ctx.fillStyle = hex('rust');
     ctx.beginPath();
     ctx.arc(30, -52, 4.5, 0, Math.PI * 2);
     ctx.fill();
@@ -256,10 +256,10 @@ function drawHat(ctx: CanvasRenderingContext2D, cfg: CharacterConfig): void {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    ctx.strokeStyle = hex('brass');
+    ctx.strokeStyle = hex('rust');
     handLine(ctx, -36, -46, 36, -46, 0.5);
   } else {
-    ctx.fillStyle = hex('canvas');
+    ctx.fillStyle = hex('paper');
     ctx.beginPath();
     ctx.moveTo(-52, -36);
     ctx.lineTo(52, -36);
@@ -268,7 +268,7 @@ function drawHat(ctx: CanvasRenderingContext2D, cfg: CharacterConfig): void {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = hex('deepSea');
+    ctx.fillStyle = hex('sea');
     ctx.fillRect(-52, -36, 104, 8);
   }
 }
@@ -285,10 +285,10 @@ function drawCollar(ctx: CanvasRenderingContext2D, cfg: CharacterConfig): void {
   ctx.lineTo(12, 78);
   ctx.lineTo(34, 62);
   ctx.stroke();
-  ctx.fillStyle = hex('canvas');
+  ctx.fillStyle = hex('paper');
   ctx.fillRect(-7, 60, 14, 42);
   ctx.strokeRect(-7, 60, 14, 42);
-  ctx.fillStyle = hex('brass');
+  ctx.fillStyle = hex('rust');
   for (let i = 0; i < 4; i++) {
     ctx.beginPath();
     ctx.arc(0, 72 + i * 9, 2.2, 0, Math.PI * 2);
@@ -301,8 +301,8 @@ function drawInsignia(ctx: CanvasRenderingContext2D, cfg: CharacterConfig): void
   const ins = cfg.insignia % 4;
   if (ins === 0) return;
   const y = 58;
-  ctx.strokeStyle = hex('brass');
-  ctx.fillStyle = hex('brass');
+  ctx.strokeStyle = hex('rust');
+  ctx.fillStyle = hex('rust');
   ctx.lineWidth = 1.4;
   if (ins === 1) {
     for (let i = 0; i < 3; i++) {

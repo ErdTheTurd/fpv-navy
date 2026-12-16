@@ -13,7 +13,7 @@ export function createControlsHint(): HTMLElement {
     bottom: 12px;
     left: 12px;
     padding: 10px 14px;
-    background: ${hex('canvas')}ee;
+    background: ${hex('paper')}ee;
     border: 2px solid ${hex('ink')};
     font-size: 14px;
     line-height: 1.45;
@@ -26,7 +26,7 @@ export function createControlsHint(): HTMLElement {
       display: inline-block;
       padding: 1px 5px;
       border: 1px solid ${hex('ink')};
-      background: ${hex('foam')};
+      background: ${hex('paper')};
       font-size: 12px;
       font-family: inherit;
     }

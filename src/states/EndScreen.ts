@@ -9,14 +9,14 @@ export class EndScreen {
     this.root.style.cssText = `
       width: 100%; height: 100%; display: flex; flex-direction: column;
       align-items: center; justify-content: center;
-      background: radial-gradient(ellipse at center, ${hex('seaMist')} 0%, ${hex('ink')} 70%);
-      color: ${hex('foam')}; text-align: center; padding: 24px;
+      background: radial-gradient(ellipse at center, ${hex('sea')} 0%, ${hex('ink')} 70%);
+      color: ${hex('paper')}; text-align: center; padding: 24px;
     `;
 
     const won = outcome === 'won';
     const h = document.createElement('h1');
     h.textContent = won ? 'Victory at sea' : 'Ship lost';
-    h.style.cssText = 'font-size: 2.5rem; margin-bottom: 12px; color: ' + (won ? hex('brass') : hex('bloodRust'));
+    h.style.cssText = 'font-size: 2.5rem; margin-bottom: 12px; color: ' + (won ? hex('rust') : hex('rust'));
 
     const p = document.createElement('p');
     p.textContent = won
@@ -28,7 +28,7 @@ export class EndScreen {
     btn.textContent = 'New voyage';
     btn.style.cssText = `
       padding: 14px 28px; font-size: 1.15rem; font-weight: 700;
-      background: ${hex('canvas')}; color: ${hex('ink')}; border: 3px solid ${hex('foam')};
+      background: ${hex('paper')}; color: ${hex('ink')}; border: 3px solid ${hex('paper')};
     `;
     btn.addEventListener('click', onRestart);
 
