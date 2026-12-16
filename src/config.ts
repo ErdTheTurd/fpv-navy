@@ -1,0 +1,1 @@
+export const SCREENSHOT_MODE = new URLSearchParams(location.search).has('screenshot');
