@@ -3,7 +3,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { CharacterConfig } from '../character/types';
-import { drawCharacter } from '../character/CharacterDrawer';
+import { SCREENSHOT_MODE } from '../config';
 import {
   ENEMY_MAX_HP,
   PLAYER_MAX_HP,
@@ -15,9 +15,11 @@ import {
 } from '../game/types';
 import { fireShell, shellSplashDamage, tickShell } from '../game/ballistics';
 import { angleTo, distXZ, forward, tickShip } from '../game/shipMath';
-import { PALETTE } from '../palette';
 import { painterlyFragment, painterlyVertex } from '../shaders/painterly.glsl';
-import { createOceanMaterial, createShipMesh } from './createShipMesh';
+import { bridgeOverlayTexture } from './drawBridgeOverlay';
+import { createPaintedOceanMaterial } from './paintedOcean';
+import { createSkyDome, setSkyTime } from './paintedSky';
+import { createEnemyShipVisual } from './createShipMesh';
 
 export type BattleOutcome = 'playing' | 'won' | 'lost';
 
@@ -34,12 +36,14 @@ export class BattleScene {
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
   private composer: EffectComposer;
+  private skyMesh: THREE.Mesh;
   private time = 0;
   private oceanTime = { value: 0 };
 
   private player: ShipState;
   private enemies: EnemyShip[] = [];
   private shells: Shell[] = [];
+  private shellMeshes = new Map<Shell, THREE.Mesh>();
   private wave = 1;
   private maxWaves = 3;
   private lookYaw = 0;
@@ -49,9 +53,7 @@ export class BattleScene {
   private keys = new Set<string>();
   private pointerLocked = false;
   private sensitivity = 0.0022;
-  private handsCanvas: HTMLCanvasElement;
-  private handsTexture: THREE.CanvasTexture;
-  private deckGroup: THREE.Group;
+  private bridgeTexture: THREE.CanvasTexture;
   private outcome: BattleOutcome = 'playing';
   private nextEnemyId = 1;
   private splashMeshes: THREE.Mesh[] = [];
@@ -78,59 +80,37 @@ export class BattleScene {
       sinkT: 0,
     };
 
-    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true });
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: false });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(PALETTE.skyDawn);
-    this.scene.fog = new THREE.Fog(PALETTE.seaMist, 80, 420);
+    this.scene.fog = new THREE.Fog(0x9cb8c9, 100, 450);
 
     this.camera = new THREE.PerspectiveCamera(58, 1, 0.1, 800);
     this.scene.add(this.camera);
 
-    const hemi = new THREE.HemisphereLight(PALETTE.skyDawn, PALETTE.deepSea, 0.9);
-    this.scene.add(hemi);
-    const sun = new THREE.DirectionalLight(PALETTE.foam, 0.65);
-    sun.position.set(40, 80, 20);
-    this.scene.add(sun);
+    this.skyMesh = createSkyDome();
+    this.scene.add(this.skyMesh);
 
     const ocean = new THREE.Mesh(
-      new THREE.PlaneGeometry(1200, 1200, 64, 64),
-      createOceanMaterial(this.oceanTime),
+      new THREE.PlaneGeometry(1200, 1200, 96, 96),
+      createPaintedOceanMaterial(this.oceanTime),
     );
     ocean.rotation.x = -Math.PI / 2;
     this.scene.add(ocean);
 
-    this.deckGroup = new THREE.Group();
-    const rail = new THREE.Mesh(
-      new THREE.BoxGeometry(14, 1.2, 0.4),
-      new THREE.MeshLambertMaterial({ color: PALETTE.rope }),
+    this.bridgeTexture = bridgeOverlayTexture(character);
+    const bridge = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.35, 1.35),
+      new THREE.MeshBasicMaterial({
+        map: this.bridgeTexture,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+      }),
     );
-    rail.position.set(0, 3.5, -6);
-    this.deckGroup.add(rail);
-    this.scene.add(this.deckGroup);
-
-    this.handsCanvas = document.createElement('canvas');
-    this.handsCanvas.width = 512;
-    this.handsCanvas.height = 256;
-    const hctx = this.handsCanvas.getContext('2d')!;
-    drawCharacter(hctx, character, 512, 256, 'hands');
-    this.handsTexture = new THREE.CanvasTexture(this.handsCanvas);
-    this.handsTexture.colorSpace = THREE.SRGBColorSpace;
-
-    const handsPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.2, 1.6),
-      new THREE.MeshBasicMaterial({ map: this.handsTexture, transparent: true, depthTest: false }),
-    );
-    handsPlane.position.set(0, -0.55, -1.1);
-    handsPlane.renderOrder = 999;
-    this.camera.add(handsPlane);
-
-    const gunSight = new THREE.Mesh(
-      new THREE.RingGeometry(0.02, 0.035, 16),
-      new THREE.MeshBasicMaterial({ color: PALETTE.brass, transparent: true, opacity: 0.85 }),
-    );
-    gunSight.position.set(0, 0.02, -1.4);
-    this.camera.add(gunSight);
+    bridge.position.set(0, -0.08, -0.85);
+    bridge.renderOrder = 1000;
+    this.camera.add(bridge);
 
     const composer = new EffectComposer(this.renderer);
     composer.addPass(new RenderPass(this.scene, this.camera));
@@ -150,8 +130,28 @@ export class BattleScene {
 
     this.bindInput();
     this.spawnWave();
+    if (SCREENSHOT_MODE) this.setupScreenshotPose();
     this.resize();
     window.addEventListener('resize', () => this.resize());
+  }
+
+  private setupScreenshotPose(): void {
+    this.player.heading = 0;
+    if (this.enemies[0]) {
+      const e = this.enemies[0];
+      e.state.x = this.player.x + 42;
+      e.state.z = this.player.z + 48;
+      e.group.position.set(e.state.x, 0, e.state.z);
+    }
+    const e = this.enemies[0]!;
+    const aim = angleTo(this.player.x, this.player.z, e.state.x, e.state.z);
+    this.lookYaw = aim - this.player.heading + 0.02;
+    this.lookPitch = -0.04;
+    const pitch = -0.06;
+    const f = forward(this.player);
+    this.shells.push(
+      fireShell(this.player.x + f.x * 12, 4.5, this.player.z + f.z * 12, pitch, aim, 'player'),
+    );
   }
 
   setHudCallback(cb: (h: BattleHud) => void): void {
@@ -172,6 +172,10 @@ export class BattleScene {
 
   requestPointerLock(): void {
     this.canvas.requestPointerLock();
+  }
+
+  fireDeckGun(): void {
+    this.tryFire();
   }
 
   private bindInput(): void {
@@ -204,16 +208,14 @@ export class BattleScene {
     const yaw = this.player.heading + this.lookYaw;
     const pitch = this.gunPitch + this.lookPitch * 0.5;
     const f = forward(this.player);
-    const mx = this.player.x + f.x * 12;
-    const mz = this.player.z + f.z * 12;
-    this.shells.push(fireShell(mx, 4.5, mz, pitch, yaw, 'player'));
+    this.shells.push(fireShell(this.player.x + f.x * 12, 4.5, this.player.z + f.z * 12, pitch, yaw, 'player'));
   }
 
   private spawnWave(): void {
-    const count = 1 + this.wave;
+    const count = SCREENSHOT_MODE ? 1 : 1 + this.wave;
     for (let i = 0; i < count; i++) {
       const angle = (i / count) * Math.PI * 2 + Math.random() * 0.5;
-      const dist = 120 + this.wave * 25 + Math.random() * 30;
+      const dist = SCREENSHOT_MODE ? 95 : 120 + this.wave * 25 + Math.random() * 30;
       const state: ShipState = {
         x: this.player.x + Math.sin(angle) * dist,
         z: this.player.z + Math.cos(angle) * dist,
@@ -226,31 +228,25 @@ export class BattleScene {
         sinking: false,
         sinkT: 0,
       };
-      const group = createShipMesh(true);
-      group.position.set(state.x, 0, state.z);
+      const group = createEnemyShipVisual();
+      group.position.set(state.x, 3, state.z);
       group.rotation.y = state.heading;
       this.scene.add(group);
       this.enemies.push({
         id: this.nextEnemyId++,
         state,
-        aiCooldown: 0.5 + Math.random(),
-        fireCooldown: 2 + Math.random() * 2,
+        aiCooldown: 0.5,
+        fireCooldown: 99,
         group,
       });
     }
   }
 
-  private updateCamera(): void {
-    this.deckGroup.position.set(this.player.x, 0, this.player.z);
-    this.deckGroup.rotation.y = this.player.heading;
-
+  private updateWorldPositions(): void {
+    this.skyMesh.position.copy(this.camera.position);
     const f = forward(this.player);
-    const camHeight = 5.8 - (this.player.sinking ? this.player.sinkT * 0.5 : 0);
-    this.camera.position.set(
-      this.player.x + f.x * 2,
-      camHeight,
-      this.player.z + f.z * 2,
-    );
+    const camHeight = 6.2 - (this.player.sinking ? this.player.sinkT * 0.5 : 0);
+    this.camera.position.set(this.player.x + f.x * 1.5, camHeight, this.player.z + f.z * 1.5);
     this.camera.rotation.order = 'YXZ';
     this.camera.rotation.y = this.player.heading + this.lookYaw;
     this.camera.rotation.x = this.lookPitch;
@@ -260,7 +256,11 @@ export class BattleScene {
     for (const e of this.enemies) {
       if (e.state.sinking) {
         e.state.sinkT += dt;
-        e.group.position.y = -e.state.sinkT * 2;
+        e.group.position.y = 3 - e.state.sinkT * 2.5;
+        continue;
+      }
+      if (SCREENSHOT_MODE) {
+        e.group.lookAt(this.camera.position.x, e.group.position.y, this.camera.position.z);
         continue;
       }
       const d = distXZ(e.state.x, e.state.z, this.player.x, this.player.z);
@@ -271,54 +271,72 @@ export class BattleScene {
       e.state.rudder = Math.max(-1, Math.min(1, diff * 1.5));
       e.state.throttle = d > 80 ? 0.7 : d < 40 ? -0.2 : 0.4;
       tickShip(e.state, dt);
-      e.group.position.set(e.state.x, 0, e.state.z);
+      e.group.position.set(e.state.x, 3, e.state.z);
       e.group.rotation.y = e.state.heading;
 
       e.fireCooldown -= dt;
       if (e.fireCooldown <= 0 && d < 200 && !this.player.sinking) {
         e.fireCooldown = 2.8 + Math.random() * 2;
-        const lead = 0.8;
-        const tx = this.player.x + Math.sin(this.player.heading) * this.player.speed * lead;
-        const tz = this.player.z + Math.cos(this.player.heading) * this.player.speed * lead;
+        const tx = this.player.x + Math.sin(this.player.heading) * this.player.speed * 0.8;
+        const tz = this.player.z + Math.cos(this.player.heading) * this.player.speed * 0.8;
         const aim = angleTo(e.state.x, e.state.z, tx, tz);
-        const pitch = -0.05 - d * 0.00015;
         const f = forward(e.state);
         this.shells.push(
-          fireShell(
-            e.state.x + f.x * 10,
-            4,
-            e.state.z + f.z * 10,
-            pitch,
-            aim,
-            'enemy',
-          ),
+          fireShell(e.state.x + f.x * 10, 4, e.state.z + f.z * 10, -0.05 - d * 0.00015, aim, 'enemy'),
         );
+      }
+
+      const sprite = e.group.getObjectByName('silhouette') as THREE.Sprite | undefined;
+      if (sprite) {
+        const scale = Math.min(52, 28 + d * 0.12);
+        sprite.scale.set(scale, scale * 0.5, 1);
       }
     }
     this.enemies = this.enemies.filter((e) => !(e.state.sinking && e.state.sinkT > 4));
+  }
+
+  private addSplash(s: Shell): void {
+    for (let ring = 0; ring < 3; ring++) {
+      const splash = new THREE.Mesh(
+        new THREE.RingGeometry(0.5 + ring * 0.8, 1.2 + ring * 1.1, 24),
+        new THREE.MeshBasicMaterial({
+          color: ring === 0 ? 0xc8dde8 : 0x4a7c9b,
+          transparent: true,
+          opacity: 0.75 - ring * 0.15,
+          side: THREE.DoubleSide,
+        }),
+      );
+      splash.rotation.x = -Math.PI / 2;
+      splash.position.set(s.x, 0.4 + ring * 0.1, s.z);
+      this.scene.add(splash);
+      this.splashMeshes.push(splash);
+    }
   }
 
   private tickShells(dt: number): void {
     for (const s of this.shells) {
       if (!s.alive) continue;
       tickShell(s, dt);
-      if (!s.alive) {
-        const splash = new THREE.Mesh(
-          new THREE.SphereGeometry(2 + Math.random() * 3, 8, 8),
-          new THREE.MeshBasicMaterial({
-            color: PALETTE.foam,
-            transparent: true,
-            opacity: 0.6,
-          }),
+      let mesh = this.shellMeshes.get(s);
+      if (!mesh) {
+        mesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.35, 6, 6),
+          new THREE.MeshBasicMaterial({ color: 0xb8860b }),
         );
-        splash.position.set(s.x, 0.5, s.z);
-        this.scene.add(splash);
-        this.splashMeshes.push(splash);
+        this.scene.add(mesh);
+        this.shellMeshes.set(s, mesh);
+      }
+      mesh.position.set(s.x, s.y, s.z);
+
+      if (!s.alive) {
+        this.scene.remove(mesh);
+        this.shellMeshes.delete(s);
+        this.addSplash(s);
 
         if (s.owner === 'player') {
           for (const e of this.enemies) {
             if (e.state.sinking) continue;
-            const falloff = shellSplashDamage(s, e.state.x, e.state.z, 10);
+            const falloff = shellSplashDamage(s, e.state.x, e.state.z, 12);
             if (falloff > 0) {
               e.state.health -= SHELL_DAMAGE_ENEMY * falloff;
               if (e.state.health <= 0 && !e.state.sinking) {
@@ -342,11 +360,11 @@ export class BattleScene {
     }
     this.shells = this.shells.filter((s) => s.alive);
     for (const m of this.splashMeshes) {
-      m.scale.multiplyScalar(1.03);
-      (m.material as THREE.MeshBasicMaterial).opacity *= 0.92;
+      m.scale.multiplyScalar(1.04);
+      (m.material as THREE.MeshBasicMaterial).opacity *= 0.9;
     }
     this.splashMeshes = this.splashMeshes.filter((m) => {
-      if ((m.material as THREE.MeshBasicMaterial).opacity < 0.05) {
+      if ((m.material as THREE.MeshBasicMaterial).opacity < 0.04) {
         this.scene.remove(m);
         return false;
       }
@@ -357,30 +375,28 @@ export class BattleScene {
   private tickPlayer(dt: number): void {
     if (this.keys.has('KeyW')) this.player.throttle = Math.min(1, this.player.throttle + dt);
     if (this.keys.has('KeyS')) this.player.throttle = Math.max(-0.3, this.player.throttle - dt * 1.2);
-    if (!this.keys.has('KeyW') && !this.keys.has('KeyS')) {
-      this.player.throttle *= 0.995;
-    }
+    if (!this.keys.has('KeyW') && !this.keys.has('KeyS')) this.player.throttle *= 0.995;
     if (this.keys.has('KeyA')) this.player.rudder = -1;
     else if (this.keys.has('KeyD')) this.player.rudder = 1;
     else this.player.rudder = 0;
-
     tickShip(this.player, dt);
     this.fireCooldown -= dt;
   }
 
   tick(dt: number): void {
     if (this.outcome !== 'playing' && this.player.sinking) {
-      this.updateCamera();
+      this.time += dt;
+      setSkyTime(this.skyMesh, this.time);
       this.oceanTime.value = this.time;
+      this.updateWorldPositions();
       this.renderFrame();
       return;
     }
 
-    if (this.outcome === 'playing') {
+    if (this.outcome === 'playing' && !SCREENSHOT_MODE) {
       this.tickPlayer(dt);
       this.tickEnemies(dt);
       this.tickShells(dt);
-
       const alive = this.enemies.filter((e) => !e.state.sinking);
       if (alive.length === 0) {
         if (this.wave >= this.maxWaves) this.outcome = 'won';
@@ -389,11 +405,15 @@ export class BattleScene {
           this.spawnWave();
         }
       }
+    } else if (SCREENSHOT_MODE) {
+      this.tickEnemies(dt);
+      this.tickShells(dt);
     }
 
     this.time += dt;
+    setSkyTime(this.skyMesh, this.time);
     this.oceanTime.value = this.time;
-    this.updateCamera();
+    this.updateWorldPositions();
     this.onHud?.({
       playerHp: this.player.health,
       wave: this.wave,

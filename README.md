@@ -34,7 +34,7 @@ On-screen hints appear during battle.
 
 - **Look:** Hand-painted 2D sensibility — layered canvas portraits, limited palette, painterly post-process on the 3D seascape (quantized colors, grain, edge wash).
 - **Palette:** Documented in [`docs/PALETTE.md`](docs/PALETTE.md) (`ink`, `deep-sea`, `sea-mist`, `foam`, `sky-dawn`, etc.).
-- **Font:** [EB Garamond](https://fonts.google.com/specimen/EB+Garamond) (SIL Open Font License) — files in `public/fonts/` with `OFL.txt`.
+- **Fonts:** [Cinzel](https://fonts.google.com/specimen/Cinzel) (display titles) and [EB Garamond](https://fonts.google.com/specimen/EB+Garamond) (body/UI) — bundled under `public/fonts/` with `Cinzel-OFL.txt` and `OFL.txt`.
 
 Character parts (face, hair, uniform, insignia) are **procedural vector strokes** with deliberate wobble and paper texture — not stock assets or AI imagery.
 

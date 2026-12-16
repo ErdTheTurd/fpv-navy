@@ -1,4 +1,5 @@
 import type { CharacterConfig } from '../character/types';
+import { SCREENSHOT_MODE } from '../config';
 import { BattleScene, type BattleOutcome } from '../render/BattleScene';
 import { hex } from '../palette';
 import { createControlsHint } from '../ui/controlsHint';
@@ -48,8 +49,9 @@ export class BattleScreen {
     overlay.innerHTML = '<p>Click to man the deck<br/><span style="font-size:0.95rem">Pointer lock enables mouse look</span></p>';
     overlay.addEventListener('click', () => this.scene.requestPointerLock());
     document.addEventListener('pointerlockchange', () => {
-      overlay.style.display = document.pointerLockElement ? 'none' : 'flex';
+      if (!SCREENSHOT_MODE) overlay.style.display = document.pointerLockElement ? 'none' : 'flex';
     });
+    if (SCREENSHOT_MODE) overlay.style.display = 'none';
     this.root.appendChild(overlay);
 
     const sensWrap = document.createElement('label');
@@ -57,6 +59,7 @@ export class BattleScreen {
     sensWrap.innerHTML = 'Look sensitivity ';
     const sens = document.createElement('input');
     sens.type = 'range';
+    sens.className = 'fpv-battle-sens';
     sens.min = '0.5';
     sens.max = '3';
     sens.step = '0.1';

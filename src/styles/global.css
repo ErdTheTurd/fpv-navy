@@ -1,4 +1,12 @@
 @font-face {
+  font-family: 'Cinzel';
+  src: url('/fonts/Cinzel-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
   font-family: 'EB Garamond';
   src: url('/fonts/EBGaramond-Regular.ttf') format('truetype');
   font-weight: 400;
@@ -56,6 +64,51 @@ button {
 input,
 select {
   font-family: inherit;
+}
+
+.creator-title {
+  font-family: 'Cinzel', 'EB Garamond', serif;
+  font-size: 2.6rem;
+  color: var(--ink);
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+
+.creator-sub {
+  font-size: 1.1rem;
+  color: var(--deep-sea);
+  margin-bottom: 18px;
+  text-align: center;
+}
+
+.creator-card {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) 1fr;
+  gap: 24px;
+  max-width: 920px;
+  width: 100%;
+  background: rgba(232, 220, 200, 0.95);
+  border: 3px solid var(--ink);
+  box-shadow: 6px 6px 0 rgba(26, 35, 50, 0.35);
+  padding: 22px;
+}
+
+.creator-portrait {
+  border: 3px solid var(--ink);
+  width: 100%;
+  height: auto;
+  background: var(--canvas);
+}
+
+.creator-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.fpv-battle-sens {
+  accent-color: var(--deep-sea);
+  width: 100px;
+  height: 6px;
 }
 
 .sr-only {

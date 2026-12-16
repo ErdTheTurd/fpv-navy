@@ -34,35 +34,33 @@ const browser = await chromium.launch({
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 
 page.on('pageerror', (e) => console.error('page error:', e.message));
+
 await page.goto('http://127.0.0.1:4173/');
-await page.waitForTimeout(800);
-await page.screenshot({ path: path.join(outDir, '01-character-creator.png'), fullPage: false });
+await page.waitForTimeout(900);
+await page.screenshot({ path: path.join(outDir, '01-character-creator.png') });
 
 await page.getByRole('button', { name: /Weigh anchor/i }).click();
 await page.waitForFunction(() => {
   const c = document.querySelector('canvas');
-  return c && c.width >= 100 && c.height >= 100;
+  return c && c.width >= 100;
 });
-const diag = await page.evaluate(() => {
-  const canvas = document.querySelector('canvas');
-  const gl = canvas?.getContext('webgl2') || canvas?.getContext('webgl');
-  return { w: canvas?.width, h: canvas?.height, gl: !!gl };
+
+await page.goto('http://127.0.0.1:4173/?screenshot=1');
+await page.getByRole('button', { name: /Weigh anchor/i }).click();
+await page.waitForFunction(() => {
+  const c = document.querySelector('canvas');
+  return c && c.width >= 100;
 });
-console.log('canvas diag', diag);
-await page.waitForTimeout(600);
-await page.screenshot({ path: path.join(outDir, '02-battle-click-to-play.png'), fullPage: false });
+await page.waitForTimeout(500);
 
-await page.locator('div').filter({ hasText: 'Click to man the deck' }).first().click({ force: true });
-await page.waitForTimeout(400);
-
-// Fire and sail briefly for a more interesting battle frame
-await page.keyboard.down('KeyW');
-await page.waitForTimeout(1500);
-await page.keyboard.up('KeyW');
-await page.keyboard.press('Space');
+for (let i = 0; i < 3; i++) {
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(700);
+}
 await page.waitForTimeout(1200);
-await page.screenshot({ path: path.join(outDir, '03-battle-in-game.png'), fullPage: false });
+await page.screenshot({ path: path.join(outDir, '03-battle-in-game.png') });
 
 await browser.close();
 preview.kill('SIGTERM');
 console.log('Screenshots saved to docs/screenshots/');
+process.exit(0);
