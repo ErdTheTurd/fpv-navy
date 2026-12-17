@@ -9,12 +9,19 @@ export interface ViewShip {
   z: number;
   sinking: boolean;
   sinkT: number;
+  /** Unset in solo play. Captains and hostiles are marked only in a fleet battle. */
+  kind?: 'enemy' | 'captain';
+  name?: string;
+  heading?: number;
+  health?: number;
+  maxHealth?: number;
 }
 
 export interface ViewShell {
   x: number;
   y: number;
   z: number;
+  tone?: 'player' | 'enemy';
 }
 
 export interface ViewSplash {
@@ -67,6 +74,8 @@ export class PaintedBattleView {
     this.shipArt.width = 384;
     this.shipArt.height = 192;
     drawEnemyShipSilhouette(this.shipArt.getContext('2d')!, 384, 192);
+    void document.fonts?.load('700 16px Cinzel');
+    void document.fonts?.load("700 16px 'EB Garamond'");
   }
 
   resize(w: number, h: number): void {
@@ -99,19 +108,31 @@ export class PaintedBattleView {
     ctx.fillStyle = 'rgba(230,215,184,0.25)';
     ctx.fillRect(0, horizon - 8, w, 24);
 
-    // Project ships
+    // Project ships. Solo enemies have no kind, so their draw path stays as it was.
     const yaw = state.heading + state.lookYaw;
-    for (const ship of state.ships) {
+    const fleet = state.ships.some((ship) => ship.kind === 'captain' || ship.kind === 'enemy');
+    const drawShips = fleet
+      ? [...state.ships].sort((a, b) => {
+          const da = (a.x - state.playerX) ** 2 + (a.z - state.playerZ) ** 2;
+          const db = (b.x - state.playerX) ** 2 + (b.z - state.playerZ) ** 2;
+          return db - da;
+        })
+      : state.ships;
+    for (const ship of drawShips) {
       const dx = ship.x - state.playerX;
       const dz = ship.z - state.playerZ;
       const dist = Math.sqrt(dx * dx + dz * dz);
-      if (dist < 8 || dist > 320) continue;
+      const minDist = ship.kind === 'captain' ? 3 : 8;
+      if (dist < minDist || dist > 320) continue;
       // Camera-relative angle
       const worldAng = Math.atan2(dx, dz);
       let rel = worldAng - yaw;
       while (rel > Math.PI) rel -= Math.PI * 2;
       while (rel < -Math.PI) rel += Math.PI * 2;
-      if (Math.abs(rel) > 1.1) continue;
+      if (Math.abs(rel) > 1.1) {
+        if (ship.kind === 'captain' && ship.name) drawEdgeMarker(ctx, w, horizon, ship.name, rel, dist);
+        continue;
+      }
 
       const screenX = w * 0.5 + (rel / 1.0) * (w * 0.55);
       const scale = Math.max(0.15, Math.min(1.6, 90 / dist));
@@ -134,6 +155,9 @@ export class PaintedBattleView {
           ctx.fill();
         }
       }
+
+      if (ship.kind === 'captain') drawCaptainPlate(ctx, ship, screenX, screenY, scale, sh, state.playerX, state.playerZ);
+      else if (ship.kind === 'enemy') drawHostileTag(ctx, screenX, screenY - sh * 0.82, scale);
     }
 
     // Shells
@@ -149,6 +173,7 @@ export class PaintedBattleView {
       if (Math.abs(rel) > 1.2) continue;
       const sx = w * 0.5 + (rel / 1.0) * (w * 0.55);
       const sy = horizon - s.y * 4 - (1 - Math.min(1, dist / 120)) * 40;
+      ctx.fillStyle = s.tone === 'enemy' ? hex('ink') : hex('rust');
       ctx.beginPath();
       ctx.arc(sx, sy, 3.5, 0, Math.PI * 2);
       ctx.fill();
@@ -211,4 +236,140 @@ export class PaintedBattleView {
 
     ctx.restore();
   }
+}
+
+function drawCaptainPlate(
+  ctx: CanvasRenderingContext2D,
+  ship: ViewShip,
+  screenX: number,
+  screenY: number,
+  scale: number,
+  sh: number,
+  playerX: number,
+  playerZ: number,
+): void {
+  const name = (ship.name || 'Captain').slice(0, 18);
+  ctx.save();
+  ctx.strokeStyle = hex('sea');
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(screenX, screenY + 6, 28 * scale + 10, 8 * scale + 3, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  const mastX = screenX + 18 * scale;
+  const mastY = screenY - sh * 0.72;
+  ctx.fillStyle = hex('paper');
+  ctx.strokeStyle = hex('rust');
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(mastX, mastY);
+  ctx.lineTo(mastX + 18 * Math.max(scale, 0.45), mastY - 7 * Math.max(scale, 0.45));
+  ctx.lineTo(mastX, mastY - 14 * Math.max(scale, 0.45));
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.font = `700 ${Math.round(Math.max(13, 16 * scale))}px Cinzel, serif`;
+  const width = ctx.measureText(name).width;
+  const boxW = width + 14;
+  const boxH = Math.max(18, 20 * scale);
+  const boxX = screenX - boxW / 2;
+  const boxY = screenY - sh * 0.78 - boxH - 8;
+  ctx.fillStyle = hex('paper');
+  ctx.strokeStyle = hex('ink');
+  ctx.lineWidth = 2;
+  ctx.fillRect(boxX, boxY, boxW, boxH);
+  ctx.strokeRect(boxX, boxY, boxW, boxH);
+  ctx.fillStyle = hex('ink');
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(name, screenX, boxY + boxH / 2);
+
+  if (ship.maxHealth) {
+    const pct = Math.max(0, Math.min(1, (ship.health ?? 0) / ship.maxHealth));
+    ctx.fillStyle = hex('ink');
+    ctx.fillRect(boxX, boxY + boxH + 2, boxW, 4);
+    ctx.fillStyle = pct < 0.3 ? hex('rust') : hex('sea');
+    ctx.fillRect(boxX, boxY + boxH + 2, boxW * pct, 4);
+  }
+
+  if (ship.heading != null) {
+    const bowX = ship.x + Math.sin(ship.heading) * 18;
+    const bowZ = ship.z + Math.cos(ship.heading) * 18;
+    const dx = bowX - playerX;
+    const dz = bowZ - playerZ;
+    const worldAng = Math.atan2(dx, dz);
+    const shipAng = Math.atan2(ship.x - playerX, ship.z - playerZ);
+    let turn = worldAng - shipAng;
+    while (turn > Math.PI) turn -= Math.PI * 2;
+    while (turn < -Math.PI) turn += Math.PI * 2;
+    ctx.strokeStyle = hex('sea');
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(screenX, screenY - 4);
+    ctx.lineTo(screenX + turn * 70, screenY - sh * 0.35);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawHostileTag(ctx: CanvasRenderingContext2D, x: number, y: number, scale: number): void {
+  const tagW = Math.max(58, 74 * scale);
+  const tagH = Math.max(14, 16 * scale);
+  ctx.save();
+  ctx.fillStyle = hex('rust');
+  ctx.fillRect(x - tagW / 2, y, tagW, tagH);
+  ctx.strokeStyle = hex('ink');
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(x - tagW / 2, y, tagW, tagH);
+  ctx.fillStyle = hex('paper');
+  ctx.font = `700 ${Math.max(9, 11 * scale)}px Cinzel, serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('HOSTILE', x, y + tagH / 2);
+  ctx.restore();
+}
+
+function drawEdgeMarker(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  horizon: number,
+  name: string,
+  rel: number,
+  dist: number,
+): void {
+  const x = rel > 0 ? w - 86 : 86;
+  const y = horizon + 34;
+  const label = name.slice(0, 18);
+  ctx.save();
+  ctx.font = '700 13px Cinzel, serif';
+  const textW = ctx.measureText(label).width;
+  const boxW = textW + 16;
+  ctx.fillStyle = hex('paper');
+  ctx.strokeStyle = hex('ink');
+  ctx.lineWidth = 2;
+  ctx.fillRect(x - boxW / 2, y - 12, boxW, 22);
+  ctx.strokeRect(x - boxW / 2, y - 12, boxW, 22);
+  ctx.fillStyle = hex('ink');
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, x, y);
+  ctx.fillStyle = hex('sea');
+  ctx.beginPath();
+  if (rel > 0) {
+    ctx.moveTo(x + boxW / 2 + 8, y);
+    ctx.lineTo(x + boxW / 2, y - 6);
+    ctx.lineTo(x + boxW / 2, y + 6);
+  } else {
+    ctx.moveTo(x - boxW / 2 - 8, y);
+    ctx.lineTo(x - boxW / 2, y - 6);
+    ctx.lineTo(x - boxW / 2, y + 6);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.font = "600 12px 'EB Garamond', serif";
+  ctx.fillStyle = hex('steel');
+  ctx.textAlign = 'center';
+  ctx.fillText(`${Math.round(dist)} yd`, x, y + 20);
+  ctx.restore();
 }

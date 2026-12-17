@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "screenshots": "npm run build && node scripts/capture-screenshots.mjs"
+    "screenshots": "npm run build && node scripts/capture-screenshots.mjs",
+    "test:multiplayer": "node scripts/multiplayer-smoke.mjs"
   },
   "devDependencies": {
     "@types/three": "^0.170.0",
@@ -16,6 +17,7 @@
     "vite": "^6.0.3"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.120.1",
     "three": "^0.171.0"
   }
 }

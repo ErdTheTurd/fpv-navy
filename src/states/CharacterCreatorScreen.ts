@@ -16,6 +16,7 @@ import {
   saveCharacter,
   type CharacterConfig,
 } from '../character/types';
+import { normalizeRoomCode } from '../net/roomCode';
 import { skinHex, uniformHex } from '../palette';
 import {
   cyclePicker,
@@ -48,10 +49,12 @@ export class CharacterCreatorScreen {
   private cfg: CharacterConfig = { ...DEFAULT_CHARACTER };
   private previewCanvas: HTMLCanvasElement;
   private onDone: CreatorDone;
+  private onFleet?: CreatorDone;
 
-  constructor(onDone: CreatorDone) {
+  constructor(onDone: CreatorDone, onFleet?: CreatorDone) {
     injectCreatorStyles();
     this.onDone = onDone;
+    this.onFleet = onFleet;
     this.root = document.createElement('div');
     this.root.className = 'creator-cabin';
 
@@ -66,6 +69,14 @@ export class CharacterCreatorScreen {
     const subtitle = document.createElement('p');
     subtitle.className = 'creator-sub';
     subtitle.textContent = 'Ship and Sailor. Commission your captain in the logbook.';
+
+    const invited = normalizeRoomCode(new URLSearchParams(location.search).get('room') ?? '');
+    const invite = document.createElement('p');
+    invite.className = 'fpv-invite';
+    invite.hidden = invited.length < 3;
+    invite.textContent = invited
+      ? `You were hailed to room ${invited}. Commission your captain, then signal the fleet.`
+      : '';
 
     const logbook = document.createElement('div');
     logbook.className = 'logbook';
@@ -179,19 +190,40 @@ export class CharacterCreatorScreen {
       void sound.resume();
       sound.playClick();
       saveCharacter(this.cfg);
-      const c = document.createElement('canvas');
-      c.width = 160;
-      c.height = 160;
-      drawCharacter(c.getContext('2d')!, this.cfg, 160, 160, 'portrait');
-      this.onDone(this.cfg, c.toDataURL('image/png'));
+      this.onDone(this.cfg, this.portraitDataUrl());
     });
     form.appendChild(startBtn);
 
+    if (this.onFleet) {
+      const fleetBtn = document.createElement('button');
+      fleetBtn.type = 'button';
+      fleetBtn.className = 'fpv-fleet-btn';
+      fleetBtn.textContent = 'Signal the fleet';
+      fleetBtn.addEventListener('click', () => {
+        void sound.resume();
+        sound.playClick();
+        saveCharacter(this.cfg);
+        this.onFleet?.(this.cfg, this.portraitDataUrl());
+      });
+      const note = document.createElement('p');
+      note.className = 'fpv-mode-note';
+      note.textContent = 'Sail alone, or open a room and fight other captains.';
+      form.append(fleetBtn, note);
+    }
+
     rightPage.appendChild(form);
     logbook.append(leftPage, rightPage);
-    cabin.append(title, subtitle, logbook);
+    cabin.append(title, subtitle, invite, logbook);
     this.root.appendChild(cabin);
     this.redraw();
+  }
+
+  private portraitDataUrl(): string {
+    const canvas = document.createElement('canvas');
+    canvas.width = 160;
+    canvas.height = 160;
+    drawCharacter(canvas.getContext('2d')!, this.cfg, 160, 160, 'portrait');
+    return canvas.toDataURL('image/png');
   }
 
   private redraw(): void {

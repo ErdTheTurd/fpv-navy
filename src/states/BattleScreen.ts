@@ -17,6 +17,11 @@ export class BattleScreen {
   private flashEl: HTMLElement;
   private onEnd: BattleEnd;
   private ended = false;
+  private overlay!: HTMLElement;
+
+  private onPointerLock = (): void => {
+    if (!SCREENSHOT_MODE) this.overlay.style.display = document.pointerLockElement ? 'none' : 'flex';
+  };
 
   constructor(character: CharacterConfig, portraitUrl: string, onEnd: BattleEnd) {
     this.onEnd = onEnd;
@@ -41,22 +46,20 @@ export class BattleScreen {
     this.flashEl.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:4;';
     this.root.appendChild(this.flashEl);
 
-    const overlay = document.createElement('div');
-    overlay.style.cssText = `
+    this.overlay = document.createElement('div');
+    this.overlay.style.cssText = `
       position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
       background:rgba(28,36,48,0.55);color:${hex('paper')};font-size:1.2rem;
       cursor:pointer;text-align:center;padding:20px;font-family:'Cinzel',serif;z-index:5;
     `;
-    overlay.innerHTML = '<p>Click to man the deck<br/><span style="font-size:0.9rem">Pointer lock enables mouse look</span></p>';
-    overlay.addEventListener('click', () => {
+    this.overlay.innerHTML = '<p>Click to man the deck<br/><span style="font-size:0.9rem">Pointer lock enables mouse look</span></p>';
+    this.overlay.addEventListener('click', () => {
       void sound.resume();
       this.scene.requestPointerLock();
     });
-    document.addEventListener('pointerlockchange', () => {
-      if (!SCREENSHOT_MODE) overlay.style.display = document.pointerLockElement ? 'none' : 'flex';
-    });
-    if (SCREENSHOT_MODE) overlay.style.display = 'none';
-    this.root.appendChild(overlay);
+    document.addEventListener('pointerlockchange', this.onPointerLock);
+    if (SCREENSHOT_MODE) this.overlay.style.display = 'none';
+    this.root.appendChild(this.overlay);
 
     const sensWrap = document.createElement('label');
     sensWrap.className = 'fpv-hud-plate';
@@ -127,6 +130,7 @@ export class BattleScreen {
 
   dispose(): void {
     cancelAnimationFrame(this.raf);
+    document.removeEventListener('pointerlockchange', this.onPointerLock);
     this.scene.dispose();
     this.root.remove();
   }
