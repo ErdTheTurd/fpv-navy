@@ -187,6 +187,20 @@ export function injectCreatorStyles(): void {
       box-shadow: 4px 4px 0 ${hex('ink')}; font-family: 'Cinzel', serif; width: 100%; cursor: pointer;
     }
     .fpv-start-btn:hover { background: ${hex('sea')}; }
+    .fpv-fleet-btn {
+      margin-top: 8px; padding: 12px 18px; font-size: 1rem; font-weight: 700;
+      background: transparent; color: ${hex('ink')}; border: 3px solid ${hex('ink')};
+      font-family: 'Cinzel', serif; width: 100%; cursor: pointer;
+    }
+    .fpv-fleet-btn:hover { background: ${hex('sea')}; color: ${hex('paper')}; }
+    .fpv-mode-note, .fpv-invite {
+      font-family: 'EB Garamond', Georgia, serif; font-size: 1.12rem; line-height: 1.35;
+      color: ${hex('ink')}; margin-top: 8px;
+    }
+    .fpv-invite {
+      background: ${hex('paper')}; border: 3px solid ${hex('rust')}; padding: 8px 12px;
+      margin: 0 0 12px; max-width: 36rem; text-align: center;
+    }
     @media (max-width: 720px) {
       .logbook { grid-template-columns: 1fr; }
       .logbook-page.left { border-right: none; border-bottom: 3px dashed ${hex('ink')}; }

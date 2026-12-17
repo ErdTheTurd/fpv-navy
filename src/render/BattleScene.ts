@@ -62,6 +62,37 @@ export class BattleScene {
   private portraitUrl: string;
   private container: HTMLElement;
 
+  private onKeyDown = (event: KeyboardEvent): void => {
+    this.keys.add(event.code);
+    if (event.code === 'Space') {
+      event.preventDefault();
+      this.tryFire();
+    }
+  };
+
+  private onKeyUp = (event: KeyboardEvent): void => {
+    this.keys.delete(event.code);
+  };
+
+  private onPointerLock = (): void => {
+    this.pointerLocked = document.pointerLockElement === this.canvas;
+  };
+
+  private onMouseMove = (event: MouseEvent): void => {
+    if (!this.pointerLocked) return;
+    this.mouseDx += event.movementX || 0;
+    this.mouseDy += event.movementY || 0;
+  };
+
+  private onMouseDown = (): void => {
+    if (!this.pointerLocked) this.requestPointerLock();
+    else this.tryFire();
+  };
+
+  private onResize = (): void => {
+    this.resize();
+  };
+
   constructor(container: HTMLElement, character: CharacterConfig, portraitUrl: string) {
     this.container = container;
     this.portraitUrl = portraitUrl;
@@ -86,7 +117,7 @@ export class BattleScene {
     this.spawnWave();
     if (SCREENSHOT_MODE) this.setupScreenshotPose();
     this.resize();
-    window.addEventListener('resize', () => this.resize());
+    window.addEventListener('resize', this.onResize);
     void sound.resume();
     sound.setAmbience(true);
   }
@@ -125,26 +156,11 @@ export class BattleScene {
   }
 
   private bindInput(): void {
-    window.addEventListener('keydown', (e) => {
-      this.keys.add(e.code);
-      if (e.code === 'Space') {
-        e.preventDefault();
-        this.tryFire();
-      }
-    });
-    window.addEventListener('keyup', (e) => this.keys.delete(e.code));
-    document.addEventListener('pointerlockchange', () => {
-      this.pointerLocked = document.pointerLockElement === this.canvas;
-    });
-    this.canvas.addEventListener('mousemove', (e) => {
-      if (!this.pointerLocked) return;
-      this.mouseDx += e.movementX || 0;
-      this.mouseDy += e.movementY || 0;
-    });
-    this.canvas.addEventListener('mousedown', () => {
-      if (!this.pointerLocked) this.requestPointerLock();
-      else this.tryFire();
-    });
+    window.addEventListener('keydown', this.onKeyDown);
+    window.addEventListener('keyup', this.onKeyUp);
+    document.addEventListener('pointerlockchange', this.onPointerLock);
+    this.canvas.addEventListener('mousemove', this.onMouseMove);
+    this.canvas.addEventListener('mousedown', this.onMouseDown);
   }
 
   private applyLook(): void {
@@ -350,6 +366,10 @@ export class BattleScene {
   }
 
   dispose(): void {
+    window.removeEventListener('keydown', this.onKeyDown);
+    window.removeEventListener('keyup', this.onKeyUp);
+    document.removeEventListener('pointerlockchange', this.onPointerLock);
+    window.removeEventListener('resize', this.onResize);
     sound.setAmbience(false);
     this.canvas.remove();
   }

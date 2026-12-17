@@ -11,7 +11,15 @@ npm run build
 npm run preview
 ```
 
-Open in a desktop browser. Flow: character creator, battle (click for pointer lock), win or lose, restart.
+Open in a desktop browser. Flow: character creator, then either solo battle (click for pointer lock) or a multiplayer room, win or lose, restart.
+
+## Multiplayer
+
+Signal the fleet from the logbook. Create a room or join with a short code. Channels are named `fpv-navy:<room>` and use Supabase Realtime Presence (who is aboard) and Broadcast (ships, shots, scores). No database tables are written. Solo play does not open a channel.
+
+Share the room code or the page link (`?room=CODE`). The earliest captain is admiral: everyone marks ready, then the admiral weighs anchor. First to 3 sinkings wins. Hostile sails are marked separately from human captains.
+
+After `npm run build`, `node scripts/multiplayer-smoke.mjs` joins two browsers to one room and checks presence, movement, and gunfire. It needs network access to the Supabase project.
 
 GitHub Pages is not enabled here. The Vite build uses `base: './'` so `dist/` can be published later as a static site.
 
